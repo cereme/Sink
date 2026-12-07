@@ -6,6 +6,7 @@ import { applyEdits, modify, parse, printParseErrorCode } from 'jsonc-parser'
 
 const rootDir = path.resolve(fileURLToPath(new URL('..', import.meta.url)))
 const wranglerPath = path.join(rootDir, 'wrangler.jsonc')
+const generatedWranglerPath = path.join(rootDir, '.output', 'server', 'wrangler.json')
 const productionConfigPath = path.join(rootDir, 'wrangler.kala.json')
 const migrateConfigPath = path.join(rootDir, 'wrangler.preview-migrate.jsonc')
 const wranglerBin = path.join(rootDir, 'node_modules', 'wrangler', 'bin', 'wrangler.js')
@@ -89,6 +90,18 @@ export function buildPreviewSettings({ d1Id, kvId, production }) {
       { binding: 'ANALYTICS', dataset: PREVIEW_ANALYTICS_DATASET },
     ],
     ai: { binding: 'AI' },
+  }
+}
+
+export function applyPreviewToGeneratedConfig(config, patch) {
+  return {
+    ...config,
+    name: patch.workerName,
+    assets: {
+      ...(config.assets ?? {}),
+      run_worker_first: patch.runWorkerFirst,
+    },
+    previews: patch.previews,
   }
 }
 
@@ -280,28 +293,38 @@ async function main() {
   console.log(`Preparing an isolated Worker Preview for ${branch}`)
 
   const production = productionResources(parseJsonc(await readFile(productionConfigPath, 'utf8'), 'wrangler.kala.json'))
-  buildApp()
-
   const d1Id = ensureD1(production.d1Id)
   const kvId = ensureKv(production.kvId)
   await preparePreviewDatabase(d1Id)
 
-  const source = await readFile(wranglerPath, 'utf8')
-  const patched = patchPreviewWranglerConfig(source, {
+  const previewPatch = {
     workerName: PREVIEW_WORKER_NAME,
     compatibilityDate: production.compatibilityDate,
     compatibilityFlags: production.compatibilityFlags,
     runWorkerFirst: production.runWorkerFirst,
     previews: buildPreviewSettings({ d1Id, kvId, production }),
-  })
-  const previewConfig = parseJsonc(patched, 'wrangler.jsonc')
-  if (previewConfig.previews?.d1_databases?.[0]?.database_id === production.d1Id)
-    throw new Error('Preview config still points at the production D1 database')
-  if (previewConfig.previews?.kv_namespaces?.[0]?.id === production.kvId)
-    throw new Error('Preview config still points at the production KV namespace')
-
+  }
+  const source = await readFile(wranglerPath, 'utf8')
+  const patched = patchPreviewWranglerConfig(source, previewPatch)
+  assertPreviewIsIsolated(parseJsonc(patched, 'wrangler.jsonc'), production)
   await writeFile(wranglerPath, patched)
-  console.log(`Worker Preview config now targets ${PREVIEW_WORKER_NAME} with isolated D1 and KV`)
+
+  // Nitro copies wrangler.jsonc into .output/server/wrangler.json, and `wrangler preview` reads that copy.
+  buildApp()
+  const generated = JSON.parse(await readFile(generatedWranglerPath, 'utf8'))
+  const generatedPreview = applyPreviewToGeneratedConfig(generated, previewPatch)
+  assertPreviewIsIsolated(generatedPreview, production)
+  await writeFile(generatedWranglerPath, `${JSON.stringify(generatedPreview, null, 2)}\n`)
+  console.log(`Worker Preview config now targets ${generatedPreview.name} with isolated D1 and KV`)
+}
+
+function assertPreviewIsIsolated(config, production) {
+  if (config.name !== PREVIEW_WORKER_NAME)
+    throw new Error(`Preview config targets ${config.name || 'an unnamed Worker'} instead of ${PREVIEW_WORKER_NAME}`)
+  if (config.previews?.d1_databases?.[0]?.database_id === production.d1Id)
+    throw new Error('Preview config still points at the production D1 database')
+  if (config.previews?.kv_namespaces?.[0]?.id === production.kvId)
+    throw new Error('Preview config still points at the production KV namespace')
 }
 
 const isEntrypoint = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)

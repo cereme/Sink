@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test' // eslint-disable-line test/no-import-node-test
 import { parse } from 'jsonc-parser'
 import {
+  applyPreviewToGeneratedConfig,
   buildPreviewSettings,
   findD1Id,
   findKvId,
@@ -83,6 +84,31 @@ test('patches the config wrangler preview reads without production data', async 
   assert.equal(patched.includes(production.kvId), false)
   assert.equal(config.d1_databases[0].database_id, 'ef964055-65bf-4b78-b109-ac9c9290ae62')
   assert.equal(config.routes, undefined)
+})
+
+test('keeps the Nitro entrypoint when retargeting the generated config', () => {
+  const previews = buildPreviewSettings({
+    d1Id: '11111111-1111-1111-1111-111111111111',
+    kvId: 'previewkvpreviewkvpreviewkv00',
+    production,
+  })
+  const generated = applyPreviewToGeneratedConfig({
+    name: 'sink',
+    main: 'index.mjs',
+    assets: { binding: 'ASSETS', directory: '../public' },
+    compatibility_flags: ['nodejs_compat', 'no_nodejs_compat_v2'],
+  }, {
+    workerName: 'kala-sink',
+    runWorkerFirst: ['/', '/s/*'],
+    previews,
+  })
+
+  assert.equal(generated.name, 'kala-sink')
+  assert.equal(generated.main, 'index.mjs')
+  assert.equal(generated.assets.directory, '../public')
+  assert.deepEqual(generated.assets.run_worker_first, ['/', '/s/*'])
+  assert.deepEqual(generated.compatibility_flags, ['nodejs_compat', 'no_nodejs_compat_v2'])
+  assert.equal(generated.previews.d1_databases[0].database_id, '11111111-1111-1111-1111-111111111111')
 })
 
 test('parses a JSON array surrounded by Wrangler logs', () => {
