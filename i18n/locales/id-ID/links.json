@@ -33,7 +33,14 @@
     "more_actions": "Tindakan lainnya",
     "change_qr_color": "Ubah warna QR",
     "qr": {
-      "text_alternative": "Kode QR untuk {url}"
+      "text_alternative": "Kode QR untuk {url}",
+      "style": "Gaya kode QR",
+      "favicon": "Favicon di tengah",
+      "styles": {
+        "basic": "Dasar",
+        "rounded": "Bulat",
+        "dots": "Titik"
+      }
     },
     "expired": "Kedaluwarsa",
     "unsafe": "Tautan tidak aman",

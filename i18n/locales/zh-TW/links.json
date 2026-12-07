@@ -33,7 +33,14 @@
     "more_actions": "更多操作",
     "change_qr_color": "更改 QR code 顏色",
     "qr": {
-      "text_alternative": "{url} 的 QR Code"
+      "text_alternative": "{url} 的 QR Code",
+      "style": "QR code 樣式",
+      "favicon": "中央網站圖示",
+      "styles": {
+        "basic": "基本",
+        "rounded": "圓角",
+        "dots": "圓點"
+      }
     },
     "expired": "已過期",
     "unsafe": "不安全連結",

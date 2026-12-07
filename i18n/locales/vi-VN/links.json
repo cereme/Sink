@@ -33,7 +33,14 @@
     "more_actions": "Thao tác khác",
     "change_qr_color": "Thay đổi màu mã QR",
     "qr": {
-      "text_alternative": "Mã QR cho {url}"
+      "text_alternative": "Mã QR cho {url}",
+      "style": "Kiểu mã QR",
+      "favicon": "Favicon ở giữa",
+      "styles": {
+        "basic": "Cơ bản",
+        "rounded": "Bo tròn",
+        "dots": "Chấm"
+      }
     },
     "expired": "Đã hết hạn",
     "unsafe": "Liên kết không an toàn",

@@ -33,7 +33,14 @@
     "more_actions": "更多操作",
     "change_qr_color": "更改二维码颜色",
     "qr": {
-      "text_alternative": "{url} 的二维码"
+      "text_alternative": "{url} 的二维码",
+      "style": "二维码样式",
+      "favicon": "中间网站图标",
+      "styles": {
+        "basic": "基础",
+        "rounded": "圆角",
+        "dots": "圆点"
+      }
     },
     "expired": "已过期",
     "unsafe": "不安全链接",

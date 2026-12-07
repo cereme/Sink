@@ -9,11 +9,65 @@ const props = withDefaults(defineProps<{
   image: '',
 })
 
+const QR_STYLE_IDS = ['basic', 'rounded', 'dots'] as const
+
+type QrStyleId = typeof QR_STYLE_IDS[number]
+
 const color = ref('#000000')
+const style = ref<QrStyleId>('dots')
+const showFavicon = ref(false)
+const faviconSwitchId = useId()
 const qrCodeEl = useTemplateRef<HTMLElement>('qrCodeEl')
 
 let qrCode: QRCodeStyling | undefined
 let renderToken = 0
+
+function isQrStyleId(value: unknown): value is QrStyleId {
+  return typeof value === 'string' && QR_STYLE_IDS.some(id => id === value)
+}
+
+function qrStyle(id: QrStyleId) {
+  switch (id) {
+    case 'basic':
+      return {
+        dots: 'square' as const,
+        cornersSquare: 'square' as const,
+        cornersDot: 'square' as const,
+      }
+    case 'rounded':
+      return {
+        dots: 'rounded' as const,
+        cornersSquare: 'extra-rounded' as const,
+        cornersDot: 'dot' as const,
+      }
+    case 'dots':
+      return {
+        dots: 'dots' as const,
+        cornersSquare: 'extra-rounded' as const,
+        cornersDot: 'dot' as const,
+      }
+    default: {
+      const exhaustive: never = id
+      return exhaustive
+    }
+  }
+}
+
+function shapeOptions() {
+  const selected = qrStyle(style.value)
+  return {
+    dotsOptions: { type: selected.dots, color: color.value },
+    cornersSquareOptions: { type: selected.cornersSquare, color: color.value },
+    cornersDotOptions: { type: selected.cornersDot, color: color.value },
+  }
+}
+
+function setStyle(value: unknown) {
+  if (!isQrStyleId(value) || value === style.value)
+    return
+
+  style.value = value
+}
 
 function buildOptions(image?: string) {
   return {
@@ -31,11 +85,9 @@ function buildOptions(image?: string) {
       // settles on a CORS or network failure, and then draws nothing.
       saveAsBlob: false,
     },
-    dotsOptions: { type: 'dots' as const, color: color.value },
     backgroundOptions: { color: '#ffffff' },
-    ...(image ? { image } : {}),
-    cornersSquareOptions: { type: 'extra-rounded' as const, color: color.value },
-    cornersDotOptions: { type: 'dot' as const, color: color.value },
+    ...(image && showFavicon.value ? { image } : {}),
+    ...shapeOptions(),
   }
 }
 
@@ -118,10 +170,11 @@ function withTimeout<T>(promise: Promise<T>, ms: number) {
 }
 
 function recolor(instance: QRCodeStyling, value: string) {
+  const selected = qrStyle(style.value)
   instance.update({
-    dotsOptions: { type: 'dots' as const, color: value },
-    cornersSquareOptions: { type: 'extra-rounded' as const, color: value },
-    cornersDotOptions: { type: 'dot' as const, color: value },
+    dotsOptions: { type: selected.dots, color: value },
+    cornersSquareOptions: { type: selected.cornersSquare, color: value },
+    cornersDotOptions: { type: selected.cornersDot, color: value },
   })
 }
 
@@ -132,6 +185,9 @@ async function renderQr() {
     return
 
   paint(base)
+
+  if (!showFavicon.value)
+    return
 
   const src = props.image
   const image = src ? await resolveQrImage(src) : undefined
@@ -158,6 +214,10 @@ async function renderQr() {
 watch(color, (value) => {
   if (qrCode)
     recolor(qrCode, value)
+})
+
+watch([style, showFavicon], () => {
+  void renderQr()
 })
 
 watch(() => [props.data, props.image] as const, () => {
@@ -187,7 +247,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex flex-col items-center gap-4">
+  <div class="flex w-full flex-col items-center gap-4">
     <div
       ref="qrCodeEl"
       :data-text="data"
@@ -195,39 +255,61 @@ onBeforeUnmount(() => {
       :aria-label="$t('links.qr.text_alternative', { url: data })"
       class="rounded-lg border border-border bg-white p-1 shadow-sm"
     />
-    <div class="flex items-center gap-4">
-      <div class="relative flex items-center">
-        <label
-          class="
-            relative size-11 cursor-pointer overflow-hidden rounded-full border
-            border-input ring-offset-background
-            focus-within:ring-3 focus-within:ring-ring/50
-            lg:size-9
-          "
-          :style="{ backgroundColor: color }"
-          :title="$t('links.change_qr_color')"
-        >
-          <input
-            v-model="color"
-            type="color"
-            class="absolute inset-0 size-full cursor-pointer opacity-0"
-            :aria-label="$t('links.change_qr_color')"
+    <div class="flex w-full flex-col gap-3">
+      <Select :model-value="style" @update:model-value="setStyle">
+        <SelectTrigger class="w-full" :aria-label="$t('links.qr.style')">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="id in QR_STYLE_IDS" :key="id" :value="id">
+            {{ $t(`links.qr.styles.${id}`) }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+      <div class="flex min-h-11 items-center justify-between gap-3">
+        <Label :for="faviconSwitchId">
+          {{ $t('links.qr.favicon') }}
+        </Label>
+        <Switch
+          :id="faviconSwitchId"
+          v-model="showFavicon"
+          :disabled="!image"
+        />
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="relative flex items-center">
+          <label
+            class="
+              relative size-11 cursor-pointer overflow-hidden rounded-full
+              border border-input ring-offset-background
+              focus-within:ring-3 focus-within:ring-ring/50
+              lg:size-9
+            "
+            :style="{ backgroundColor: color }"
             :title="$t('links.change_qr_color')"
           >
-        </label>
+            <input
+              v-model="color"
+              type="color"
+              class="absolute inset-0 size-full cursor-pointer opacity-0"
+              :aria-label="$t('links.change_qr_color')"
+              :title="$t('links.change_qr_color')"
+            >
+          </label>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          class="
+            min-h-11
+            lg:min-h-8
+          "
+          @click="downloadQRCode"
+        >
+          <Download aria-hidden="true" class="mr-2 size-4" />
+          {{ $t('links.download_qr_code') }}
+        </Button>
       </div>
-      <Button
-        variant="outline"
-        size="sm"
-        class="
-          min-h-11
-          lg:min-h-8
-        "
-        @click="downloadQRCode"
-      >
-        <Download aria-hidden="true" class="mr-2 size-4" />
-        {{ $t('links.download_qr_code') }}
-      </Button>
     </div>
   </div>
 </template>
