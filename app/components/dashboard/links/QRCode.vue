@@ -14,7 +14,7 @@ const QR_STYLE_IDS = ['basic', 'rounded', 'dots'] as const
 type QrStyleId = typeof QR_STYLE_IDS[number]
 
 const color = ref('#000000')
-const style = ref<QrStyleId>('dots')
+const style = ref<QrStyleId>('basic')
 const showFavicon = ref(false)
 const faviconSwitchId = useId()
 const qrCodeEl = useTemplateRef<HTMLElement>('qrCodeEl')
