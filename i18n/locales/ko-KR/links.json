@@ -33,7 +33,14 @@
     "more_actions": "추가 작업",
     "change_qr_color": "QR 코드 색상 변경",
     "qr": {
-      "text_alternative": "{url}의 QR 코드"
+      "text_alternative": "{url}의 QR 코드",
+      "style": "QR 코드 스타일",
+      "favicon": "가운데 파비콘",
+      "styles": {
+        "basic": "기본",
+        "rounded": "둥근",
+        "dots": "점"
+      }
     },
     "expired": "만료됨",
     "unsafe": "안전하지 않은 링크",

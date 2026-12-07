@@ -33,7 +33,14 @@
     "more_actions": "Plus d'actions",
     "change_qr_color": "Changer la couleur du code QR",
     "qr": {
-      "text_alternative": "Code QR pour {url}"
+      "text_alternative": "Code QR pour {url}",
+      "style": "Style du code QR",
+      "favicon": "Favicon au centre",
+      "styles": {
+        "basic": "Simple",
+        "rounded": "Arrondi",
+        "dots": "Points"
+      }
     },
     "expired": "Expiré",
     "unsafe": "Lien non sécurisé",
