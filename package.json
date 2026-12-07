@@ -36,7 +36,7 @@
     "deploy:pages": "pnpm db:migrate:remote && wrangler pages deploy dist",
     "deploy:worker": "pnpm db:migrate:remote && wrangler deploy .output/server/index.mjs --assets .output/public --config wrangler.deploy.jsonc",
     "preview": "wrangler dev .output/server/index.mjs --assets .output/public ",
-    "postinstall": "pnpm build:map && nuxt prepare",
+    "postinstall": "pnpm build:map && nuxt prepare && node scripts/prepare-workers-preview.mjs",
     "prepare": "simple-git-hooks"
   },
   "devDependencies": {

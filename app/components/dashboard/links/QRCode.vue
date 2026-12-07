@@ -8,49 +8,181 @@ const props = withDefaults(defineProps<{
 }>(), {
   image: '',
 })
-const color = ref('#000000')
-const options = {
-  width: 256,
-  height: 256,
-  data: props.data,
-  type: 'svg' as const,
-  margin: 10,
-  qrOptions: { typeNumber: 0 as const, mode: 'Byte' as const, errorCorrectionLevel: 'Q' as const },
-  imageOptions: { hideBackgroundDots: true, imageSize: 0.4, margin: 2 },
-  dotsOptions: { type: 'dots' as const, color: '#000000' },
-  backgroundOptions: { color: '#ffffff' },
-  image: props.image,
-  cornersSquareOptions: { type: 'extra-rounded' as const, color: '#000000' },
-  cornersDotOptions: { type: 'dot' as const, color: '#000000' },
-}
 
-const qrCode = new QRCodeStyling(options)
+const color = ref('#000000')
 const qrCodeEl = useTemplateRef<HTMLElement>('qrCodeEl')
 
-function updateColor(newColor: string) {
-  qrCode.update({
-    dotsOptions: { type: 'dots' as const, color: newColor },
-    cornersSquareOptions: { type: 'extra-rounded' as const, color: newColor },
-    cornersDotOptions: { type: 'dot' as const, color: newColor },
+let qrCode: QRCodeStyling | undefined
+let renderToken = 0
+
+function buildOptions(image?: string) {
+  return {
+    width: 256,
+    height: 256,
+    data: props.data,
+    type: 'svg' as const,
+    margin: 10,
+    qrOptions: { typeNumber: 0 as const, mode: 'Byte' as const, errorCorrectionLevel: 'Q' as const },
+    imageOptions: {
+      hideBackgroundDots: true,
+      imageSize: 0.4,
+      margin: 2,
+      // The library otherwise copies the logo through an XHR that never
+      // settles on a CORS or network failure, and then draws nothing.
+      saveAsBlob: false,
+    },
+    dotsOptions: { type: 'dots' as const, color: color.value },
+    backgroundOptions: { color: '#ffffff' },
+    ...(image ? { image } : {}),
+    cornersSquareOptions: { type: 'extra-rounded' as const, color: color.value },
+    cornersDotOptions: { type: 'dot' as const, color: color.value },
+  }
+}
+
+function paint(instance: QRCodeStyling) {
+  const element = qrCodeEl.value
+  if (!element)
+    return
+
+  qrCode = instance
+  element.replaceChildren()
+  instance.append(element)
+}
+
+function draw(image?: string) {
+  const instance = new QRCodeStyling(buildOptions(image))
+  return instance.getRawData('svg').then(() => instance)
+}
+
+function imageLoads(src: string) {
+  return new Promise<boolean>((resolve) => {
+    const image = new Image()
+    const timer = window.setTimeout(() => {
+      image.onload = null
+      image.onerror = null
+      resolve(false)
+    }, 4000)
+
+    image.onload = () => {
+      window.clearTimeout(timer)
+      resolve(image.naturalWidth > 0 && image.naturalHeight > 0)
+    }
+    image.onerror = () => {
+      window.clearTimeout(timer)
+      resolve(false)
+    }
+    image.src = src
   })
 }
 
-watch(color, (newColor) => {
-  updateColor(newColor)
+function readBlob(blob: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error ?? new Error('Could not read image'))
+    reader.readAsDataURL(blob)
+  })
+}
+
+async function resolveQrImage(src: string) {
+  try {
+    const response = await fetch(src, { signal: AbortSignal.timeout(4000) })
+    if (response.ok) {
+      const blob = await response.blob()
+      if (!blob.type || blob.type.startsWith('image/')) {
+        const dataUrl = await readBlob(blob)
+        if (dataUrl.startsWith('data:image/') && await imageLoads(dataUrl))
+          return dataUrl
+      }
+    }
+  }
+  catch {
+    // A cross-origin logo can still render when the browser blocks fetch.
+  }
+
+  if (await imageLoads(src))
+    return src
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number) {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('QR draw timed out')), ms)
+    promise.then((value) => {
+      window.clearTimeout(timer)
+      resolve(value)
+    }, (error: unknown) => {
+      window.clearTimeout(timer)
+      reject(error)
+    })
+  })
+}
+
+function recolor(instance: QRCodeStyling, value: string) {
+  instance.update({
+    dotsOptions: { type: 'dots' as const, color: value },
+    cornersSquareOptions: { type: 'extra-rounded' as const, color: value },
+    cornersDotOptions: { type: 'dot' as const, color: value },
+  })
+}
+
+async function renderQr() {
+  const token = ++renderToken
+  const base = await draw()
+  if (token !== renderToken || !qrCodeEl.value)
+    return
+
+  paint(base)
+
+  const src = props.image
+  const image = src ? await resolveQrImage(src) : undefined
+  if (!image || token !== renderToken || !qrCodeEl.value)
+    return
+
+  const drawnColor = color.value
+  try {
+    const withLogo = await withTimeout(draw(image), 4000)
+    if (color.value !== drawnColor) {
+      recolor(withLogo, color.value)
+      await withLogo.getRawData('svg')
+    }
+    if (token !== renderToken || !qrCodeEl.value)
+      return
+
+    paint(withLogo)
+  }
+  catch {
+    // A logo that never finishes drawing must not replace the code already on screen.
+  }
+}
+
+watch(color, (value) => {
+  if (qrCode)
+    recolor(qrCode, value)
 })
 
-function downloadQRCode() {
-  const slug = props.data.split('/').pop()
-  qrCode.download({
-    extension: 'png',
-    name: `qr_${slug}`,
-  })
+watch(() => [props.data, props.image] as const, () => {
+  void renderQr()
+})
+
+async function downloadQRCode() {
+  const slug = props.data.split('/').pop() || 'code'
+  const name = `qr_${slug}`
+
+  try {
+    await qrCode?.download({ extension: 'png', name })
+  }
+  catch {
+    const fallback = await draw()
+    await fallback.download({ extension: 'png', name })
+  }
 }
 
 onMounted(() => {
-  if (qrCodeEl.value) {
-    qrCode.append(qrCodeEl.value as unknown as HTMLElement)
-  }
+  void renderQr()
+})
+
+onBeforeUnmount(() => {
+  renderToken += 1
 })
 </script>
 

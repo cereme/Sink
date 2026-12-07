@@ -1,5 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // Non-production Workers Builds rewrite this name to kala-sink before `npx wrangler preview`.
+  // See scripts/prepare-workers-preview.mjs. Leave this file pointed at local placeholders.
   "name": "sink",
   "main": ".output/server/index.mjs",
   "assets": {
