@@ -2,6 +2,7 @@
 import type { DashboardLink } from '@/types/dashboard-links'
 import { CalendarPlus2, Flame, Hourglass, MousePointerClick, ShieldAlert, Users } from '@lucide/vue'
 import { parseURL } from 'ufo'
+import { publicLinkBase, publicShortUrl } from '#shared/utils/short-url'
 
 const props = defineProps<{
   link: DashboardLink
@@ -32,16 +33,14 @@ const statItems = computed(() => {
   ]
 })
 
-const requestUrl = useRequestURL()
-const host = requestUrl.host
-const displayHost = computed(() => props.link.domain || host)
+const displayBase = publicLinkBase.replace('https://', '')
 
 function getLinkHost(url: string): string | undefined {
   const { host } = parseURL(url)
   return host
 }
 
-const shortLink = computed(() => `${requestUrl.protocol}//${displayHost.value}/${props.link.slug}`)
+const shortLink = computed(() => publicShortUrl(props.link.slug))
 const linkIcon = computed(() => {
   if (props.link.favicon)
     return props.link.favicon
@@ -114,13 +113,13 @@ function handleTitleFocus(event: FocusEvent) {
                   </TooltipContent>
                 </Tooltip>
                 <template v-else>
-                  <span class="sm:hidden">{{ link.domain ? `${link.domain}/${link.slug}` : link.slug }}</span>
+                  <span class="sm:hidden">{{ `${displayBase}/${link.slug}` }}</span>
                   <span
                     class="
                       hidden
                       sm:inline
                     "
-                  >{{ displayHost }}/{{ link.slug }}</span>
+                  >{{ displayBase }}/{{ link.slug }}</span>
                 </template>
               </NuxtLink>
               <span
@@ -150,13 +149,13 @@ function handleTitleFocus(event: FocusEvent) {
             </div>
 
             <p v-if="noteTitle" class="truncate text-sm text-muted-foreground">
-              <span class="sm:hidden">{{ link.domain ? `${link.domain}/${link.slug}` : link.slug }}</span>
+              <span class="sm:hidden">{{ `${displayBase}/${link.slug}` }}</span>
               <span
                 class="
                   hidden
                   sm:inline
                 "
-              >{{ displayHost }}/{{ link.slug }}</span>
+              >{{ displayBase }}/{{ link.slug }}</span>
             </p>
             <p v-if="summaryText" class="truncate text-sm">
               {{ summaryText }}

@@ -1,0 +1,56 @@
+{
+  "name": "kala-sink",
+  "main": "kala-worker.mjs",
+  "compatibility_date": "2026-07-13",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "assets": {
+    "binding": "ASSETS",
+    "directory": ".output/public",
+    "html_handling": "drop-trailing-slash",
+    "run_worker_first": [
+      "/",
+      "/s/*"
+    ]
+  },
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "routes": [
+    {
+      "pattern": "sink.kala.games",
+      "custom_domain": true
+    },
+    {
+      "pattern": "kala.games/s/*",
+      "zone_name": "kala.games"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "KV",
+      "id": "3e11f7b9a963491cbf78f4e7b8ea605a"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kala-sink",
+      "database_id": "49550c68-b3aa-4ceb-afde-c36cfb322531",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "analytics_engine_datasets": [
+    {
+      "binding": "ANALYTICS",
+      "dataset": "kala_sink"
+    }
+  ],
+  "vars": {
+    "NUXT_CF_ACCESS_AUD": "f3b68f2a93af95a71b7f7391ee69cd818a1c8ec0bfe5fbbf7a9de1a0aebb5f1a",
+    "NUXT_CF_ACCESS_TEAM_DOMAIN": "https://kalagames.cloudflareaccess.com",
+    "NUXT_DATASET": "kala_sink",
+    "NUXT_DISABLE_AUTO_BACKUP": "true"
+  }
+}

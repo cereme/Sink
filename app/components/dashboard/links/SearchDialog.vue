@@ -4,6 +4,7 @@ import { Link as LinkIcon, LoaderCircle, SearchIcon } from '@lucide/vue'
 import { createReusableTemplate, useDebounceFn, useMagicKeys, useMediaQuery, useWindowSize } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { ListboxFilter } from 'reka-ui'
+import { publicShortUrl } from '#shared/utils/short-url'
 
 defineOptions({
   inheritAttrs: false,
@@ -221,7 +222,7 @@ watch([searchTerm, () => linksStore.status, () => linksStore.tag, () => linksSto
             <div class="min-w-0 flex-1 space-y-1 text-left">
               <div class="flex min-w-0 items-baseline gap-2">
                 <div class="min-w-0 flex-1 truncate text-sm font-medium">
-                  {{ link.domain ? `${link.domain}/${link.slug}` : link.slug }}
+                  {{ publicShortUrl(link.slug).replace('https://', '') }}
                 </div>
                 <div
                   v-if="link.comment"

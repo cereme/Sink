@@ -2,7 +2,7 @@ import type { H3Event } from 'h3'
 import type { Link } from '#shared/schemas/link'
 import type { LinkOwner, LinkSearchItem } from '#shared/types/link'
 import type { ExpectedLinkVersion, LinkFilterOptions, ListLinksOptions, ListLinksResult, SearchLinksOptions } from '../services/link-store/d1'
-import { getRequestHost, getRequestProtocol } from 'h3'
+import { publicShortUrl } from '#shared/utils/short-url'
 import {
   d1CountLinks,
   d1CreateLink,
@@ -30,8 +30,8 @@ export function normalizeSlug(event: H3Event, slug: string): string {
   return caseSensitive ? slug : slug.toLowerCase()
 }
 
-export function buildShortLink(event: H3Event, slug: string, domain?: string): string {
-  return `${getRequestProtocol(event)}://${domain || getRequestHost(event)}/${slug}`
+export function buildShortLink(_event: H3Event, slug: string, _domain?: string): string {
+  return publicShortUrl(slug)
 }
 
 async function writeThroughCache(event: H3Event, link: Link, effectiveExpiresAt?: number | null): Promise<void> {

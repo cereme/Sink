@@ -1,6 +1,7 @@
 import type { Link } from '#shared/schemas/link'
 import { parsePath, withQuery } from 'ufo'
 import { normalizeDomain } from '#shared/utils/domain'
+import { publicLinkBase, publicLinkHost, publicLinkPath } from '#shared/utils/short-url'
 import { proxyLinkRequest } from '../services/link-proxy'
 
 const SOCIAL_BOTS = [
@@ -59,7 +60,10 @@ function hasOgConfig(link: Link): boolean {
 }
 
 export default eventHandler(async (event) => {
-  const { pathname: slug } = parsePath(event.path.replace(/^\/|\/$/g, ''))
+  const { pathname, hostname } = getRequestURL(event)
+  const isPublicHost = hostname === publicLinkHost
+  const linkPath = isPublicHost ? pathname.slice(publicLinkPath.length) : pathname
+  const { pathname: slug } = parsePath(linkPath.replace(/^\/|\/$/g, ''))
   const { slugRegex, reserveSlug } = useAppConfig()
   const { linkCacheTtl, caseSensitive, redirectWithQuery, redirectStatusCode, redirectNoStore, disableOg } = useRuntimeConfig(event)
   const runtimeConfig = useRuntimeConfig(event)
@@ -67,6 +71,9 @@ export default eventHandler(async (event) => {
   // runtimeConfig.homeURL reads the deprecated NUXT_HOME_URL at runtime.
   const homeURL = runtimeConfig.public.homeURL || runtimeConfig.homeURL
   const { cloudflare } = event.context
+
+  if (isPublicHost && (!pathname.startsWith(`${publicLinkPath}/`) || !slugRegex.test(slug) || reserveSlug.includes(slug)))
+    throw createError({ status: 404, statusText: 'Link not found' })
 
   if (event.path === '/' && homeURL)
     return sendRedirect(event, homeURL)
@@ -151,18 +158,18 @@ export default eventHandler(async (event) => {
           const submittedPassword = typeof body?.password === 'string' ? body.password : ''
 
           if (!await verifyLinkPassword(submittedPassword, link.password)) {
-            return sendNoStoreHtml(generatePasswordHtml(slug, { hasError: true, locale: getLocale(), favicon: link.favicon }))
+            return sendNoStoreHtml(generatePasswordHtml(isPublicHost ? `${publicLinkPath.slice(1)}/${slug}` : slug, { hasError: true, locale: getLocale(), favicon: link.favicon }))
           }
 
           // Password correct - show unsafe warning if needed
           if (link.unsafe && body?.confirm !== 'true') {
-            return sendNoStoreHtml(generateUnsafeWarningHtml(slug, finalTargetUrl, { password: submittedPassword || undefined, locale: getLocale(), favicon: link.favicon }))
+            return sendNoStoreHtml(generateUnsafeWarningHtml(isPublicHost ? `${publicLinkPath.slice(1)}/${slug}` : slug, finalTargetUrl, { password: submittedPassword || undefined, locale: getLocale(), favicon: link.favicon }))
           }
 
           formConfirmed = true
         }
         else {
-          return sendNoStoreHtml(generatePasswordHtml(slug, { locale: getLocale(), favicon: link.favicon }))
+          return sendNoStoreHtml(generatePasswordHtml(isPublicHost ? `${publicLinkPath.slice(1)}/${slug}` : slug, { locale: getLocale(), favicon: link.favicon }))
         }
       }
 
@@ -174,11 +181,11 @@ export default eventHandler(async (event) => {
             formConfirmed = true
           }
           else {
-            return sendNoStoreHtml(generateUnsafeWarningHtml(slug, finalTargetUrl, { locale: getLocale(), favicon: link.favicon }))
+            return sendNoStoreHtml(generateUnsafeWarningHtml(isPublicHost ? `${publicLinkPath.slice(1)}/${slug}` : slug, finalTargetUrl, { locale: getLocale(), favicon: link.favicon }))
           }
         }
         else {
-          return sendNoStoreHtml(generateUnsafeWarningHtml(slug, finalTargetUrl, { locale: getLocale(), favicon: link.favicon }))
+          return sendNoStoreHtml(generateUnsafeWarningHtml(isPublicHost ? `${publicLinkPath.slice(1)}/${slug}` : slug, finalTargetUrl, { locale: getLocale(), favicon: link.favicon }))
         }
       }
 
@@ -219,7 +226,7 @@ export default eventHandler(async (event) => {
       }
       // Link previews use the configured OG metadata even for proxied links.
       if (isSocialBot(userAgent) && hasOgConfig(link)) {
-        const baseUrl = `${getRequestProtocol(event)}://${getRequestHost(event)}`
+        const baseUrl = isPublicHost ? publicLinkBase : getRequestURL(event).origin
         const html = generateOgHtml(link, targetUrl, baseUrl)
         setHeader(event, 'Content-Type', 'text/html; charset=utf-8')
         return html
@@ -233,7 +240,7 @@ export default eventHandler(async (event) => {
       }
 
       if (link.cloaking) {
-        const baseUrl = `${getRequestProtocol(event)}://${getRequestHost(event)}`
+        const baseUrl = isPublicHost ? publicLinkBase : getRequestURL(event).origin
         const html = generateCloakingHtml(link, targetUrl, baseUrl, { disableOg: shouldDisableOg })
         setHeader(event, 'Content-Type', 'text/html; charset=utf-8')
         setHeader(event, 'Cache-Control', 'no-store, private')
