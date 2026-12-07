@@ -111,7 +111,7 @@ describe('/api/link/create', { concurrent: false }, () => {
     const data = await response.json() as { link: { slug: string }, shortLink: string }
     trackSlug(data.link.slug)
     expect(data.link.slug).not.toBe('')
-    expect(data.shortLink).toContain(data.link.slug)
+    expect(data.shortLink).toBe(`https://kala.games/s/${data.link.slug}`)
   })
 
   it('rejects non-http(s) and protocol-relative favicons', async () => {
@@ -696,7 +696,7 @@ describe('multi-domain link persistence and filtering', { concurrent: false }, (
     expect(clearEdit.status).toBe(201)
     const clearedData = await clearEdit.json() as { link: { domain?: string }, shortLink: string }
     expect(clearedData.link.domain).toBeUndefined()
-    expect(clearedData.shortLink).toBe(`http://localhost/${slugA}`)
+    expect(clearedData.shortLink).toBe(`https://kala.games/s/${slugA}`)
 
     const countAfterClear = await fetchWithAuth(`/api/link/count?domain=${encodeURIComponent(domainA)}`)
     expect(await countAfterClear.json()).toEqual({ count: 0 })

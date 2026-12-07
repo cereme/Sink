@@ -30,8 +30,8 @@ export function normalizeSlug(event: H3Event, slug: string): string {
   return caseSensitive ? slug : slug.toLowerCase()
 }
 
-export function buildShortLink(_event: H3Event, slug: string, _domain?: string): string {
-  return publicShortUrl(slug)
+export function buildShortLink(event: H3Event, slug: string, domain?: string): string {
+  return publicShortUrl(slug, domain, `${getRequestProtocol(event)}:`)
 }
 
 async function writeThroughCache(event: H3Event, link: Link, effectiveExpiresAt?: number | null): Promise<void> {

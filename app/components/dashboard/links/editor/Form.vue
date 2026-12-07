@@ -171,7 +171,7 @@ watch(currentUrl, (url) => {
 const shortDuplicateLink = computed(() => {
   if (!duplicateLink.value)
     return ''
-  return publicShortUrl(duplicateLink.value.slug)
+  return publicShortUrl(duplicateLink.value.slug, duplicateLink.value.domain)
 })
 
 const runtimePublic = useRuntimeConfig().public

@@ -222,7 +222,7 @@ watch([searchTerm, () => linksStore.status, () => linksStore.tag, () => linksSto
             <div class="min-w-0 flex-1 space-y-1 text-left">
               <div class="flex min-w-0 items-baseline gap-2">
                 <div class="min-w-0 flex-1 truncate text-sm font-medium">
-                  {{ publicShortUrl(link.slug).replace('https://', '') }}
+                  {{ publicShortUrl(link.slug, link.domain).replace('https://', '') }}
                 </div>
                 <div
                   v-if="link.comment"

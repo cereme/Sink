@@ -103,6 +103,7 @@ export default eventHandler(async (event) => {
     }
 
     if (link) {
+      const formSlug = isPublicHost ? `${publicLinkPath.slice(1)}/${slug}` : slug
       let locale: RedirectLocale | undefined
       const getLocale = () => {
         locale ??= resolveRedirectLocale(event)
@@ -158,18 +159,18 @@ export default eventHandler(async (event) => {
           const submittedPassword = typeof body?.password === 'string' ? body.password : ''
 
           if (!await verifyLinkPassword(submittedPassword, link.password)) {
-            return sendNoStoreHtml(generatePasswordHtml(isPublicHost ? `${publicLinkPath.slice(1)}/${slug}` : slug, { hasError: true, locale: getLocale(), favicon: link.favicon }))
+            return sendNoStoreHtml(generatePasswordHtml(formSlug, { hasError: true, locale: getLocale(), favicon: link.favicon }))
           }
 
           // Password correct - show unsafe warning if needed
           if (link.unsafe && body?.confirm !== 'true') {
-            return sendNoStoreHtml(generateUnsafeWarningHtml(isPublicHost ? `${publicLinkPath.slice(1)}/${slug}` : slug, finalTargetUrl, { password: submittedPassword || undefined, locale: getLocale(), favicon: link.favicon }))
+            return sendNoStoreHtml(generateUnsafeWarningHtml(formSlug, finalTargetUrl, { password: submittedPassword || undefined, locale: getLocale(), favicon: link.favicon }))
           }
 
           formConfirmed = true
         }
         else {
-          return sendNoStoreHtml(generatePasswordHtml(isPublicHost ? `${publicLinkPath.slice(1)}/${slug}` : slug, { locale: getLocale(), favicon: link.favicon }))
+          return sendNoStoreHtml(generatePasswordHtml(formSlug, { locale: getLocale(), favicon: link.favicon }))
         }
       }
 
@@ -181,11 +182,11 @@ export default eventHandler(async (event) => {
             formConfirmed = true
           }
           else {
-            return sendNoStoreHtml(generateUnsafeWarningHtml(isPublicHost ? `${publicLinkPath.slice(1)}/${slug}` : slug, finalTargetUrl, { locale: getLocale(), favicon: link.favicon }))
+            return sendNoStoreHtml(generateUnsafeWarningHtml(formSlug, finalTargetUrl, { locale: getLocale(), favicon: link.favicon }))
           }
         }
         else {
-          return sendNoStoreHtml(generateUnsafeWarningHtml(isPublicHost ? `${publicLinkPath.slice(1)}/${slug}` : slug, finalTargetUrl, { locale: getLocale(), favicon: link.favicon }))
+          return sendNoStoreHtml(generateUnsafeWarningHtml(formSlug, finalTargetUrl, { locale: getLocale(), favicon: link.favicon }))
         }
       }
 
