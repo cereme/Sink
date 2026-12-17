@@ -47,6 +47,12 @@
       "dataset": "kala_sink"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "kala-sink"
+    }
+  ],
   "vars": {
     "NUXT_CF_ACCESS_AUD": "f3b68f2a93af95a71b7f7391ee69cd818a1c8ec0bfe5fbbf7a9de1a0aebb5f1a",
     "NUXT_CF_ACCESS_TEAM_DOMAIN": "https://kalagames.cloudflareaccess.com",
